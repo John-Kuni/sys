@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Учет жалоб</title>
+    <style>
+        body {
+            background: black;
+            color: #ffffff;
+            font-family: monospace;
+            margin: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            font-size: 20px;
+            border-bottom: 1px solid #ffffff;
+            padding-bottom: 5px;
+        }
+        
+        h2 {
+            font-size: 16px;
+        }
+        
+        textarea {
+            width: 100%;
+            background: black;
+            color: #ff0080;
+            border: 1px solid #ff0080;
+            padding: 5px;
+            font-family: monospace;
+            margin-bottom: 10px;
+        }
+        
+        button {
+            background: black;
+            color: #ffffff;
+            border: 1px solid #ff0080;
+            padding: 5px 15px;
+            font-family: monospace;
+            cursor: pointer;
+            margin-right: 5px;
+        }
+        
+        button:hover {
+            background: #ff0080;
+            color: black;
+        }
+        
+        .counters {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+        
+        .counter {
+            border: 1px solid #ff0080;
+            padding: 10px;
+        }
+        
+        .counter .number {
+            font-size: 32px;
+            font-weight: bold;
+        }
+        
+        .counter .label {
+            font-size: 12px;
+        }
+        
+        .complaint {
+            border: 1px solid #ff0080;
+            padding: 10px;
+            margin: 10px 0;
+        }
+        
+        .date {
+            color: #59002d;
+            font-size: 11px;
+        }
+        
+        .total {
+            border-top: 1px solid #ff0080;
+            padding: 10px 0;
+            margin-top: 20px;
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>СИСТЕМА УЧЕТА ЖАЛОБ</h1>
+        
+        <div style="margin: 20px 0">
+            <textarea id="textInput" rows="3" placeholder="Опишите проблему..."></textarea><br>
+            <button onclick="addComplaint()">Добавить</button>
+            <button onclick="resetCounters()">Сброс</button>
+        </div>
+        
+        <h2>КАТЕГОРИИ:</h2>
+        <div class="counters" id="counters">
+            <div class="counter">
+                <div class="number" id="roadsCount">0</div>
+                <div class="label">Дороги</div>
+            </div>
+            <div class="counter">
+                <div class="number" id="utilitiesCount">0</div>
+                <div class="label">Коммунальные</div>
+            </div>
+            <div class="counter">
+                <div class="number" id="trashCount">0</div>
+                <div class="label">Мусор</div>
+            </div>
+            <div class="counter">
+                <div class="number" id="safetyCount">0</div>
+                <div class="label">Безопасность</div>
+            </div>
+            <div class="counter">
+                <div class="number" id="otherCount">0</div>
+                <div class="label">Другое</div>
+            </div>
+        </div>
+        
+        <h2>ЖАЛОБЫ:</h2>
+        <div id="complaints"></div>
+        
+        <div class="total" id="total">
+            Всего: 0
+        </div>
+    </div>
+
+    <script>
+        // Категории
+        let complaints = {
+            roads: [],
+            utilities: [],
+            trash: [],
+            safety: [],
+            other: []
+        };
+        
+        function updateCounters() {
+            document.getElementById('roadsCount').textContent = complaints.roads.length;
+            document.getElementById('utilitiesCount').textContent = complaints.utilities.length;
+            document.getElementById('trashCount').textContent = complaints.trash.length;
+            document.getElementById('safetyCount').textContent = complaints.safety.length;
+            document.getElementById('otherCount').textContent = complaints.other.length;
+            
+            let total = complaints.roads.length + complaints.utilities.length + 
+                       complaints.trash.length + complaints.safety.length + 
+                       complaints.other.length;
+            document.getElementById('total').textContent = 'Всего: ' + total;
+        }
+        
+        function getCategory(text) {
+            text = text.toLowerCase();
+            
+            if (text.includes('дорог') || text.includes('яма') || text.includes('асфальт') || 
+                text.includes('транспорт') || text.includes('автобус')) {
+                return 'roads';
+            }
+            else if (text.includes('вод') || text.includes('отоплен') || text.includes('электричеств') || 
+                     text.includes('газ') || text.includes('лифт') || text.includes('канализац')) {
+                return 'utilities';
+            }
+            else if (text.includes('мусор') || text.includes('свалк') || text.includes('экологи') || 
+                     text.includes('парк') || text.includes('озеленен')) {
+                return 'trash';
+            }
+            else if (text.includes('преступлен') || text.includes('освещен') || text.includes('полиц') || 
+                     text.includes('авари') || text.includes('пожар') || text.includes('безопасн')) {
+                return 'safety';
+            }
+            else {
+                return 'other';
+            }
+        }
+        
+        function addComplaint() {
+            let input = document.getElementById('textInput');
+            let text = input.value.trim();
+            
+            if (text === '') return;
+            
+            let category = getCategory(text);
+            let date = new Date().toLocaleString();
+            
+            complaints[category].push({
+                text: text,
+                date: date
+            });
+            
+            let html = '';
+            let categories = ['roads', 'utilities', 'trash', 'safety', 'other'];
+            let catNames = ['ДОРОГИ', 'КОММУНАЛЬНЫЕ', 'МУСОР', 'БЕЗОПАСНОСТЬ', 'ДРУГОЕ'];
+            
+            for (let i = 0; i < categories.length; i++) {
+                let cat = categories[i];
+                if (complaints[cat].length > 0) {
+                    html += '<div style="margin-top:15px"><b>' + catNames[i] + ':</b></div>';
+                    
+                    for (let j = 0; j < complaints[cat].length; j++) {
+                        let c = complaints[cat][j];
+                        html += '<div class="complaint">' +
+                                '<div class="date">' + c.date + '</div>' +
+                                c.text +
+                                '</div>';
+                    }
+                }
+            }
+            
+            if (html === '') {
+                html = '<div class="complaint">Нет жалоб</div>';
+            }
+            
+            document.getElementById('complaints').innerHTML = html;
+            
+            updateCounters();
+            input.value = '';
+        }
+        
+        function resetCounters() {
+            complaints = {
+                roads: [],
+                utilities: [],
+                trash: [],
+                safety: [],
+                other: []
+            };
+            
+            document.getElementById('complaints').innerHTML = '<div class="complaint">Нет жалоб</div>';
+            updateCounters();
+        }
+        
+        resetCounters();
+    </script>
+</body>
+</html>
